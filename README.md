@@ -110,7 +110,7 @@ Important environment variables:
 | `MAGI2_MOE_FP8` | `1` | Store expert weights as FP8 on the GPU. |
 | `MAGI2_BYPASS_ENTRYPOINT` | `0` | Run `torchrun` directly as the container entrypoint. Use `1` if the image entrypoint hangs on your host. |
 | `TRITON_LIBCUDA_PATH` | unset | Set to the directory containing `libcuda.so` on hosts where denoising stalls at step 1. |
-| `NCCL_P2P_DISABLE` | `1` | Disable PCIe peer-to-peer; it hung on our host. |
+| `NCCL_P2P_DISABLE` | `1` | Disable PCIe peer-to-peer. Set `0` to enable it: in our tests it worked and denoising was about 19% faster (see docs/A100_ADAPTATIONS.md, Section 8.4). |
 | `MAGI2_ATTN_BACKEND` | auto | `fa2` or `fa3` to force the attention backend. |
 | `MAGI2_TURBO_VAE` | `1` at 540p | `1` uses the distilled turbo video decoder; `0` uses the full Wan2.2 decoder. |
 

@@ -112,8 +112,10 @@ sets `cp_size` and `ep_size` to 2. Figure 5 shows where each piece lives.
 
 Two environment settings are essential on this machine:
 
-- **`NCCL_P2P_DISABLE=1`.** Peer-to-peer transfer between the two PCIe A100s hung on our host. With
-  P2P disabled, NCCL routes through host memory. The launcher sets this by default.
+- **`NCCL_P2P_DISABLE`.** The launcher disables peer-to-peer (P2P) transfer between the two PCIe A100s
+  by default, so NCCL routes through host memory. Later tests showed P2P works on this host and is
+  faster (Section 8.4), so you can enable it with `NCCL_P2P_DISABLE=0`. An earlier stall at the first
+  denoising step was not caused by NCCL; see Section 7.2.
 - **`NCCL_ALGO=^NVLS`.** NVLS (NVLink SHARP) is not available on PCIe A100s; excluding it avoids a
   path NCCL would otherwise try.
 
@@ -206,6 +208,23 @@ red fox on a snowy path). The frame at 5 s is shown in `docs/figures/fox_640x384
 
 Per-step time is close to linear: 100 steps at 10 s, plus compile and load overhead, gives the
 measured total.
+
+### 8.4 NCCL P2P: enabled vs. disabled
+
+Same host, GPUs 4 and 5, 640x384, 100 steps, default prompt and seed. Each setting was run once.
+
+| Metric | P2P disabled (`NCCL_P2P_DISABLE=1`) | P2P enabled (`NCCL_P2P_DISABLE=0`) |
+|---|---|---|
+| NCCL probe: all_to_all, 150 iterations | 1.1 s | 0.6 s |
+| NCCL probe: all_reduce x200 + all_gather x20 (total) | 1.6 s | 0.8 s |
+| Denoising reached step 19 | 6:02 | 4:23 |
+| Denoising, 100 steps | 19:34 | 15:54 |
+| Steady-state time per step | 10.0 s | 8.5 s |
+| Start to finish (load, denoise, decode) | about 25 min | 18 min 43 s |
+
+Denoising was about 19% faster with P2P enabled in this single pair of runs. The disabled run's GPU
+IDs were not recorded in its log, so the comparison assumes the same hardware. We did not repeat the
+runs, so treat the numbers as indicative.
 
 ### 8.3 Why 640x384 and not 896x512
 
